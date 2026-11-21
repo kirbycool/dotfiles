@@ -1,5 +1,8 @@
--- Highlight groups that use exclusively terminal colors.
--- Use with `notermguicolors`.
+vim.cmd("highlight clear")
+if vim.fn.exists("syntax_on") == 1 then
+  vim.cmd("syntax reset")
+end
+vim.g.colors_name = "term16"
 
 local c = {
   black = 0,
@@ -21,29 +24,57 @@ local c = {
 }
 
 local groups = {
+  Normal = {},
   Comment = { ctermfg = c.dark_gray },
-  Conceal = { ctermfg = c.dark_gray }, -- placeholder characters substituted for concealed text (see 'conceallevel')
-  Folded = { ctermfg = c.dark_gray, bold = true }, -- line used for closed folds
-  LineNr = { ctermfg = c.dark_gray }, -- Line number for ":number" and ":#" commands, and when 'number' or 'relativenumber' option is set.
-  Pmenu = { ctermfg = c.white, ctermbg = c.black }, -- Popup menu: normal item.
-  PmenuSel = { ctermfg = c.black, ctermbg = c.gray }, -- Popup menu: selected item.
+  Conceal = { ctermfg = c.dark_gray },
+  Folded = { ctermfg = c.dark_gray, bold = true },
+  LineNr = { ctermfg = c.dark_gray },
+  Pmenu = { ctermfg = c.white, ctermbg = c.black },
+  PmenuSel = { ctermfg = c.black, ctermbg = c.gray },
   Title = { ctermfg = c.dark_green },
 
-  Constant = { ctermfg = c.dark_yellow },
-  Function = { ctermfg = c.blue }, -- function name (also: methods for classes)
-  Identifier = { ctermfg = c.white }, -- (preferred) any variable name
-  Keyword = { ctermfg = c.magenta }, --  any other keyword
-  Operator = { ctermfg = c.cyan }, -- "sizeof", "+", "*", etc.
-  Special = { ctermfg = c.dark_yellow },
-  Statement = { ctermfg = c.magenta }, -- (preferred) any statement
-  Type = { ctermfg = c.yellow }, -- (preferred) int, long, char, etc.
+  Visual = { reverse = true },
+  Search = { ctermfg = c.black, ctermbg = c.dark_yellow },
+  CurSearch = { reverse = true, bold = true },
+  IncSearch = { reverse = true, bold = true },
 
-  -- treesitter
+  Constant = { ctermfg = c.dark_yellow },
+  Function = { ctermfg = c.blue },
+  Identifier = {},
+  Keyword = { ctermfg = c.magenta },
+  Operator = { ctermfg = c.cyan },
+  Special = { ctermfg = c.dark_yellow },
+  Statement = { ctermfg = c.magenta },
+  String = { ctermfg = c.dark_green },
+  Type = { ctermfg = c.yellow },
+
+  Directory = { ctermfg = c.dark_cyan },
+  Error = { ctermfg = c.black, ctermbg = c.dark_red },
+  ErrorMsg = { ctermfg = c.dark_red },
+  ModeMsg = { ctermfg = c.dark_green },
+  MoreMsg = { ctermfg = c.dark_cyan },
+  OkMsg = { ctermfg = c.dark_green },
+  Question = { ctermfg = c.dark_cyan },
+  QuickFixLine = { ctermfg = c.dark_cyan },
+  WarningMsg = { ctermfg = c.dark_yellow },
+
+  Added = { ctermfg = c.dark_green },
+  Changed = { ctermfg = c.dark_cyan },
+  Removed = { ctermfg = c.dark_red },
+  DiffAdd = { ctermfg = c.black, ctermbg = c.dark_green },
+  DiffDelete = { ctermfg = c.dark_red },
+  DiffText = { ctermfg = c.black, ctermbg = c.dark_cyan },
+
+  DiagnosticError = { ctermfg = c.dark_red },
+  DiagnosticWarn = { ctermfg = c.dark_yellow },
+  DiagnosticInfo = { ctermfg = c.dark_cyan },
+  DiagnosticHint = { ctermfg = c.dark_blue },
+  DiagnosticOk = { ctermfg = c.dark_green },
+
   ["@tag.attribute"] = { ctermfg = c.dark_red },
   ["@variable"] = { link = "Identifier" },
   ["@variable.member"] = { ctermfg = c.dark_red },
 
-  -- lsp
   ["@lsp.type.property"] = { ctermfg = c.dark_red },
 }
 
@@ -51,4 +82,10 @@ for group, hl in pairs(groups) do
   vim.api.nvim_set_hl(0, group, hl)
 end
 
-vim.g.colors_name = "term16"
+vim.api.nvim_create_autocmd("OptionSet", {
+  pattern = "background",
+  group = vim.api.nvim_create_augroup("Term16Background", { clear = true }),
+  callback = function()
+    vim.cmd.colorscheme("term16")
+  end,
+})

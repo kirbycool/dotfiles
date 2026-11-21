@@ -30,7 +30,7 @@ vim.keymap.set("n", "<leader>t", vim.diagnostic.open_float)
 vim.lsp.enable("gopls")
 vim.lsp.enable("rust_analyzer")
 
-vim.lsp.enable("tsgo")
+vim.lsp.enable("tsc")
 
 -- lsp.basedpyright.setup({
 --   settings = {
@@ -63,4 +63,3 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 })
 
 require("lsp/null_ls") -- Diagnostics/formatting
-require("lsp/sorbet") -- Ruby

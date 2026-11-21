@@ -1,18 +1,3 @@
-local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not vim.loop.fs_stat(lazypath) then
-  vim.fn.system({
-    "git",
-    "clone",
-    "--filter=blob:none",
-    "https://github.com/folke/lazy.nvim.git",
-    "--branch=stable", -- latest stable release
-    lazypath,
-  })
-end
-vim.opt.rtp:prepend(lazypath)
-
-local lazy = require("lazy")
-
 vim.g.mapleader = ","
 
 -- vimwiki
@@ -24,78 +9,64 @@ vim.g.vimwiki_list = {
   },
 }
 
-lazy.setup({
-  "nvim-lualine/lualine.nvim",
-  "jiangmiao/auto-pairs",
-  "ibhagwan/fzf-lua",
-  "machakann/vim-sandwich",
-  "tpope/vim-eunuch",
-  "tpope/vim-fugitive",
-  "tpope/vim-rhubarb",
-  "vimwiki/vimwiki",
+vim.pack.add({
+  "https://github.com/nvim-lualine/lualine.nvim",
+  "https://github.com/jiangmiao/auto-pairs",
+  "https://github.com/ibhagwan/fzf-lua",
+  "https://github.com/machakann/vim-sandwich",
+  "https://github.com/tpope/vim-eunuch",
+  "https://github.com/tpope/vim-fugitive",
+  "https://github.com/tpope/vim-rhubarb",
+  { src = "https://github.com/vimwiki/vimwiki", version = "dev" },
 
   -- Treesitter stuff
-  { "nvim-treesitter/nvim-treesitter", build = ":TSUpdate" },
-  "nvim-treesitter/playground",
+  { src = "https://github.com/nvim-treesitter/nvim-treesitter", version = "main" },
 
   -- Autocomplete/lsp stuff
-  {
-    "neovim/nvim-lspconfig",
-    dependencies = {
-      { "williamboman/mason.nvim", config = true },
-    },
-    config = function()
-      require("lsp")
-    end,
+  "https://github.com/neovim/nvim-lspconfig",
+  "https://github.com/williamboman/mason.nvim",
+  { src = "https://github.com/saghen/blink.cmp", version = vim.version.range("1.*") },
+
+  "https://github.com/nvimtools/none-ls.nvim",
+  "https://github.com/nvim-lua/plenary.nvim",
+  "https://github.com/nvimtools/none-ls-extras.nvim",
+})
+
+require("blink.cmp").setup({
+  keymap = {
+    preset = "default",
+
+    ["<S-Tab>"] = { "select_prev", "fallback" },
+    ["<Tab>"] = { "select_next", "fallback" },
   },
 
-  {
-    "saghen/blink.cmp",
+  sources = {
+    default = { "lsp", "path", "snippets", "buffer" },
 
-    version = "*",
-    opts = {
-      keymap = {
-        preset = "default",
+    providers = {
+      -- Lsp is slow on mono repo. Buffer is usually good enough.
+      lsp = { async = true },
+    },
+  },
 
-        ["<S-Tab>"] = { "select_prev", "fallback" },
-        ["<Tab>"] = { "select_next", "fallback" },
-      },
+  completion = {
+    list = {
+      selection = { preselect = false, auto_insert = true },
+    },
 
-      sources = {
-        default = { "lsp", "path", "snippets", "buffer" },
-
-        providers = {
-          -- Lsp is slow on mono repo. Buffer is usually good enough.
-          lsp = { async = true },
-        },
-      },
-
-      completion = {
-        list = {
-          selection = { preselect = false, auto_insert = true },
-        },
-
-        menu = {
-          draw = {
-            columns = {
-              { "label", "label_description", gap = 1 },
-              { "kind" },
-            },
-          },
+    menu = {
+      draw = {
+        columns = {
+          { "label", "label_description", gap = 1 },
+          { "kind" },
         },
       },
     },
-    opts_extend = { "sources.default" },
-  },
-
-  {
-    "nvimtools/none-ls.nvim",
-    dependencies = { "nvim-lua/plenary.nvim", "neovim/nvim-lspconfig", "nvimtools/none-ls-extras.nvim" },
   },
 })
 
 -- Load other config files
-require("treesitter")
+require("lsp")
 
 vim.cmd("filetype plugin on")
 vim.cmd("syntax enable")
@@ -110,7 +81,7 @@ vim.o.hidden = true
 vim.wo.number = true
 vim.wo.signcolumn = "yes"
 vim.wo.foldmethod = "expr"
-vim.wo.foldexpr = "nvim_treesitter#foldexpr()"
+vim.wo.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
 
 -- Use the system clipboard for everything
 vim.cmd("set clipboard+=unnamedplus")
@@ -150,6 +121,26 @@ vim.keymap.set("o", "<PageUp>", "<ESC>")
 vim.keymap.set("c", "<PageUp>", "<C-c>")
 
 --
+-- treesitter
+--
+vim.api.nvim_create_autocmd("PackChanged", {
+  callback = function(args)
+    if args.data.spec.name == "nvim-treesitter" and args.data.kind ~= "delete" then
+      vim.cmd("TSUpdate")
+    end
+  end,
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("TreesitterStart", { clear = true }),
+  callback = function(ev)
+    if vim.treesitter.get_parser(ev.buf) then
+      vim.treesitter.start(ev.buf)
+    end
+  end,
+})
+
+--
 -- Plugin settings
 --
 
@@ -175,10 +166,51 @@ vim.keymap.set("n", "gD", fzf.lsp_typedefs)
 vim.keymap.set("n", "gr", fzf.lsp_references)
 
 -- lualine
+local term = {
+  dark_red = 1,
+  dark_green = 2,
+  dark_yellow = 3,
+  dark_blue = 4,
+  dark_magenta = 5,
+  dark_cyan = 6,
+  dark_gray = 8,
+  white = 15,
+}
+
+local lualine_theme = {
+  normal = {
+    a = { fg = term.white, bg = term.dark_blue, gui = "bold" },
+    b = { fg = "None", bg = "None" },
+    c = { fg = "None", bg = "None" },
+  },
+  insert = { a = { fg = term.white, bg = term.dark_green, gui = "bold" } },
+  visual = { a = { fg = term.white, bg = term.dark_magenta, gui = "bold" } },
+  replace = { a = { fg = term.white, bg = term.dark_red, gui = "bold" } },
+  command = { a = { fg = term.white, bg = term.dark_yellow, gui = "bold" } },
+  terminal = { a = { fg = term.white, bg = term.dark_cyan, gui = "bold" } },
+  inactive = {
+    a = { fg = term.dark_gray, bg = "None", gui = "bold" },
+    b = { fg = "None", bg = "None" },
+    c = { fg = term.dark_gray, bg = "None" },
+  },
+}
+
 require("lualine").setup({
+  options = { theme = lualine_theme },
   sections = {
     lualine_a = { "mode" },
-    lualine_b = { "branch", "diagnostics" },
+    lualine_b = {
+      "branch",
+      {
+        "diagnostics",
+        diagnostics_color = {
+          error = { fg = term.dark_red },
+          warn = { fg = term.dark_yellow },
+          info = { fg = term.dark_cyan },
+          hint = { fg = term.dark_blue },
+        },
+      },
+    },
     lualine_c = { { "filename", path = 1 } },
     lualine_x = {},
     lualine_y = {},

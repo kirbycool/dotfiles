@@ -19,5 +19,4 @@ mkdir -p ~/.config/zellij
 ln -fs $DOTFILES_DIR/zellij/* ~/.config/zellij/
 
 mkdir -p ~/.config/alacritty
-ln -fs $DOTFILES_DIR/alacritty/.alacritty.toml ~/.alacritty.toml
 ln -fs $DOTFILES_DIR/alacritty/* ~/.config/alacritty/
