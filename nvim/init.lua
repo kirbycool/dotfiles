@@ -77,6 +77,7 @@ vim.o.hlsearch = false
 vim.o.incsearch = false
 vim.o.showmode = false
 vim.o.hidden = true
+vim.o.exrc = true
 
 vim.wo.number = true
 vim.wo.signcolumn = "yes"
